@@ -3,4 +3,5 @@ composer.phar
 vendor/
 build/
 web/
+PDFs/
 LICENSE
