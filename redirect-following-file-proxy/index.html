@@ -9,13 +9,14 @@
       margin: 0;
       min-height: 100vh;
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: center;
       font-family: sans-serif;
     }
 
     .box {
       width: min(90vw, 600px);
+      margin-top: 80px;
       text-align: center;
     }
 
@@ -33,6 +34,22 @@
       cursor: pointer;
     }
 
+    #pdfs-button {
+      display: block;
+      margin: 0 auto 80px;
+    }
+
+    hr {
+      position: relative;
+      left: 50%;
+      width: 100vw;
+      box-sizing: border-box;
+      transform: translateX(-50%);
+      margin: 0 auto 80px;
+      border: 0;
+      border-top: 3px solid #555;
+    }
+
     .button-hidden {
       visibility: hidden;
       pointer-events: none;
@@ -42,6 +59,8 @@
 <body>
   <main class="box">
     <form id="resolver-form" action="#" method="get">
+      <button type="button" id="pdfs-button">PDFs</button>
+      <hr>
       <label>
         <input type="checkbox" id="show-button" checked>
         Enable Open PDF button
@@ -55,7 +74,7 @@
         placeholder="Paste PDF URL here"
         required
       >
-      <button type="submit" id="open-button">Open PDF</button>
+      <button type="button" id="open-button">Open PDF</button>
     </form>
   </main>
 
@@ -63,6 +82,7 @@
     const showButtonCheckbox = document.getElementById('show-button');
     const urlInput = document.getElementById('url-input');
     const openButton = document.getElementById('open-button');
+    const pdfsButton = document.getElementById('pdfs-button');
     const form = document.getElementById('resolver-form');
 
     const PDFJS_VIEWER_BASE = '/web/viewer.html?file=';
@@ -114,6 +134,14 @@
     function syncButtonVisibility() {
       openButton.classList.toggle('button-hidden', !showButtonCheckbox.checked);
     }
+
+    pdfsButton.addEventListener('click', function () {
+      window.location.href = '/PDFs';
+    });
+
+    openButton.addEventListener('click', function () {
+      form.requestSubmit();
+    });
 
     form.addEventListener('submit', function (event) {
       event.preventDefault();
