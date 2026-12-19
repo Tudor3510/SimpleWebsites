@@ -4,4 +4,8 @@ vendor/
 build/
 web/
 PDFs/
+Pdfs/
+pdfs/
+Links/
+links/
 LICENSE

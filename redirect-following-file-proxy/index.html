@@ -34,9 +34,11 @@
       cursor: pointer;
     }
 
-    #pdfs-button {
-      display: block;
-      margin: 0 auto 80px;
+    .top-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 60px;
+      margin-bottom: 80px;
     }
 
     hr {
@@ -59,7 +61,10 @@
 <body>
   <main class="box">
     <form id="resolver-form" action="#" method="get">
-      <button type="button" id="pdfs-button">PDFs</button>
+      <div class="top-buttons">
+        <button type="button" id="pdfs-button">PDFs</button>
+        <button type="button" id="links-button">Links</button>
+      </div>
       <hr>
       <label>
         <input type="checkbox" id="show-button" checked>
@@ -83,6 +88,7 @@
     const urlInput = document.getElementById('url-input');
     const openButton = document.getElementById('open-button');
     const pdfsButton = document.getElementById('pdfs-button');
+    const linksButton = document.getElementById('links-button');
     const form = document.getElementById('resolver-form');
 
     const PDFJS_VIEWER_BASE = '/web/viewer.html?file=';
@@ -137,6 +143,10 @@
 
     pdfsButton.addEventListener('click', function () {
       window.location.href = '/PDFs';
+    });
+
+    linksButton.addEventListener('click', function () {
+      window.location.href = '/links/links.txt';
     });
 
     openButton.addEventListener('click', function () {
