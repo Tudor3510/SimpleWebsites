@@ -11,6 +11,7 @@ declare(strict_types=1);
  *   405 / 409 / 500 {"status":"error","error":"..."}  something went wrong
  * Each PDF gets a data-path attribute (path relative to this folder);
  * the script in template.html turns it into the viewer link.
+ * Every request and every error is appended to logs.txt in getLogDirectory().
  */
 
 // ---------------------------------------------------------------------------
@@ -31,10 +32,13 @@ const TEMPLATE_FILE = __DIR__ . '/template.html';
 const OUTPUT_FILE   = __DIR__ . '/index.html';
 const TEMP_FILE     = __DIR__ . '/index.html.temp';
 const LOCK_FILE     = __DIR__ . '/api.lock';
+const LOG_FILE_NAME = 'logs.txt';
 
 // ---------------------------------------------------------------------------
 // Main
 // ---------------------------------------------------------------------------
+
+logRequest();
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     header('Allow: POST');
@@ -86,6 +90,7 @@ try {
 
 flock($lock, LOCK_UN);
 fclose($lock);
+logLine('Result: OK, index.html updated');
 respond(200, ['status' => 'ok', 'updated' => $updated]);
 
 // ---------------------------------------------------------------------------
@@ -186,5 +191,61 @@ function respond(int $code, array $data): never
 
 function respondError(int $code, string $message): never
 {
+    logLine('Error (' . $code . '): ' . $message);
     respond($code, ['status' => 'error', 'error' => $message]);
+}
+
+// ---------------------------------------------------------------------------
+// Logging
+// ---------------------------------------------------------------------------
+
+function getLogDirectory(): string
+{
+    if (PHP_OS_FAMILY === 'Windows') {
+        $baseDirectory = getenv('USERPROFILE');
+
+        if ($baseDirectory === false || $baseDirectory === '') {
+            $baseDirectory = $_SERVER['USERPROFILE'] ?? '';
+        }
+    } else {
+        $baseDirectory = getenv('HOME');
+
+        if ($baseDirectory === false || $baseDirectory === '') {
+            $baseDirectory = $_SERVER['HOME'] ?? '';
+        }
+    }
+
+    if ($baseDirectory === '') {
+        $baseDirectory = sys_get_temp_dir();
+    }
+
+    return rtrim($baseDirectory, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . '.file-tree-listing';
+}
+
+/** Starts a new entry in logs.txt for this request. */
+function logRequest(): void
+{
+    logLine(
+        "\n=== REQUEST " . date('Y-m-d H:i:s') . " ===\n"
+        . 'Client IP: ' . ($_SERVER['REMOTE_ADDR'] ?? 'unknown')
+    );
+}
+
+/**
+ * Appends one line to logs.txt. Logging must never break the refresh,
+ * so any failure here (folder not writable, etc.) is silently ignored.
+ */
+function logLine(string $line): void
+{
+    $directory = getLogDirectory();
+
+    if (!is_dir($directory)) {
+        @mkdir($directory, 0700, true);
+    }
+
+    @file_put_contents(
+        $directory . DIRECTORY_SEPARATOR . LOG_FILE_NAME,
+        $line . "\n",
+        FILE_APPEND | LOCK_EX
+    );
 }
