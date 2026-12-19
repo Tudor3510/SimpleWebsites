@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File Tree Listing</title>
+    <style>
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            display: flex;
+            justify-content: center;
+            margin: 0;
+            padding: 40px 20px;
+            background: #f5f5f5;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 700px;
+            background: #fff;
+            padding: 20px 30px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 1.5em;
+            margin: 0 0 30px 0;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .updated {
+            color: #777;
+            font-size: 0.85em;
+            margin: 0;
+        }
+
+        .toolbar form {
+            margin: 0;
+        }
+
+        .refresh {
+            padding: 6px 12px;
+            font-size: 0.85em;
+            color: #555;
+            background: #fff;
+            border: 1px solid #bbb;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .refresh:hover {
+            color: #222;
+            border-color: #888;
+            background: #f3f3f3;
+        }
+
+        .error-box {
+            position: relative;
+            margin: 0 0 15px 0;
+            padding: 10px 36px 10px 14px;
+            font-size: 0.9em;
+            color: #8a1f1f;
+            background: #fdecec;
+            border: 1px solid #f0b4b4;
+            border-radius: 6px;
+        }
+
+        .error-box[hidden] {
+            display: none;
+        }
+
+        .error-box p {
+            margin: 4px 0 0 0;
+        }
+
+        .error-close {
+            position: absolute;
+            top: 6px;
+            right: 8px;
+            padding: 0 6px;
+            font-size: 1.2em;
+            line-height: 1;
+            color: #8a1f1f;
+            background: none;
+            border: none;
+            cursor: pointer;
+        }
+
+        .refresh:disabled,
+        .refresh:disabled:hover {
+            color: #aaa;
+            border-color: #ddd;
+            background: #f5f5f5;
+            cursor: wait;
+        }
+
+        details {
+            margin: 6px 0 6px 24px;
+        }
+
+        .tree > details {
+            margin-left: 0;
+        }
+
+        summary {
+            cursor: pointer;
+            list-style: none;
+            padding: 12px 16px;
+            font-size: 1.05em;
+            font-weight: bold;
+            background: #eef3fb;
+            border: 1px solid #c9d6ea;
+            border-radius: 6px;
+            user-select: none;
+        }
+
+        summary::-webkit-details-marker {
+            display: none;
+        }
+
+        summary:hover {
+            background: #dde8f7;
+        }
+
+        summary::before {
+            content: "▸ 📁 ";
+        }
+
+        details[open] > summary::before {
+            content: "▾ 📂 ";
+        }
+
+        ul.files {
+            list-style: none;
+            margin: 6px 0 6px 24px;
+            padding: 0;
+        }
+
+        ul.files li {
+            margin: 4px 0;
+        }
+
+        ul.files a {
+            display: block;
+            padding: 9px 14px;
+            color: #222;
+            text-decoration: none;
+            background: #fafafa;
+            border: 1px solid #e3e3e3;
+            border-radius: 5px;
+        }
+
+        ul.files a:hover {
+            background: #f0f0f0;
+            color: #3b6fc4;
+        }
+
+        ul.files a::before {
+            content: "📄 ";
+        }
+
+        .empty {
+            text-align: center;
+            color: #777;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="toolbar">
+            <p class="updated">Last updated: {{UPDATED}}</p>
+
+            <form id="refresh-form" action="api.php" method="post">
+                <button type="submit" id="refresh-button" class="refresh">⟳ Refresh</button>
+            </form>
+        </div>
+
+        <div id="error-box" class="error-box" role="alert" hidden>
+            <button type="button" id="error-close" class="error-close" aria-label="Close">×</button>
+            <strong>Refresh failed</strong>
+            <p id="error-message"></p>
+        </div>
+
+        <h1>File Tree Listing</h1>
+
+        <div class="tree">
+            {{TREE}}
+        </div>
+    </div>
+    <script>
+        // PDF links: PDF_JS_URL + PDF_JS_ARGUMENTS + FILE_TREE_LISTING_LOCATION/<path of the PDF>
+        const PDF_JS_URL                 = '../web/viewer.html';
+        const PDF_JS_ARGUMENTS           = '?file=';
+        const FILE_TREE_LISTING_LOCATION = 'PDFs';
+
+        // Encode each path part so spaces, &, # etc. in names don't break the link.
+        document.querySelectorAll('a[data-path]').forEach(function (link) {
+            const parts = FILE_TREE_LISTING_LOCATION.split('/').concat(link.dataset.path.split('/'));
+            link.href = PDF_JS_URL + PDF_JS_ARGUMENTS + parts.map(encodeURIComponent).join('/');
+        });
+
+        // Refresh: send POST to api.php in the background.
+        // Success -> reload the page. Error -> show it in the error box and re-enable the button.
+        const refreshForm   = document.getElementById('refresh-form');
+        const refreshButton = document.getElementById('refresh-button');
+        const refreshLabel  = refreshButton.textContent;
+        const errorBox      = document.getElementById('error-box');
+        const errorMessage  = document.getElementById('error-message');
+
+        function setBusy(busy) {
+            refreshButton.disabled    = busy;
+            refreshButton.textContent = busy ? 'Refreshing…' : refreshLabel;
+        }
+
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorBox.hidden = false;
+        }
+
+        document.getElementById('error-close').addEventListener('click', function () {
+            errorBox.hidden = true;
+        });
+
+        refreshForm.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            errorBox.hidden = true;
+            setBusy(true);
+
+            let response;
+            try {
+                response = await fetch(refreshForm.action, { method: 'POST', cache: 'no-store' });
+            } catch (err) {
+                showError('Could not reach api.php. Check your connection and try again.');
+                setBusy(false);
+                return;
+            }
+
+            let data = null;
+            try {
+                data = await response.json();
+            } catch (err) {
+                // Not JSON (for example a PHP fatal error page).
+            }
+
+            if (response.ok && data && data.status === 'ok') {
+                window.location.reload();
+                return;
+            }
+
+            showError(data && data.error
+                ? data.error
+                : 'api.php answered with HTTP ' + response.status + ' ' + response.statusText + '.');
+            setBusy(false);
+        });
+
+        // Coming back with the browser's Back button can restore the page as it was
+        // (button still greyed out), so reset it.
+        window.addEventListener('pageshow', function () {
+            setBusy(false);
+        });
+    </script>
+</body>
+</html>
