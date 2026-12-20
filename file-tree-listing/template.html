@@ -44,10 +44,6 @@
             margin: 0;
         }
 
-        .toolbar form {
-            margin: 0;
-        }
-
         .refresh {
             padding: 6px 12px;
             font-size: 0.85em;
@@ -180,9 +176,7 @@
         <div class="toolbar">
             <p class="updated">Last updated: {{UPDATED}}</p>
 
-            <form id="refresh-form" action="api.php" method="post">
-                <button type="submit" id="refresh-button" class="refresh">⟳ Refresh</button>
-            </form>
+            <button type="button" id="refresh-button" class="refresh">⟳ Refresh</button>
         </div>
 
         <div id="error-box" class="error-box" role="alert" hidden>
@@ -201,7 +195,11 @@
         // PDF links: PDF_JS_URL + PDF_JS_ARGUMENTS + FILE_TREE_LISTING_LOCATION/<path of the PDF>
         const PDF_JS_URL                 = '../web/viewer.html';
         const PDF_JS_ARGUMENTS           = '?file=';
-        const FILE_TREE_LISTING_LOCATION = 'PDFs';
+        const FILE_TREE_LISTING_LOCATION = '../PDFs';
+
+        // Refresh endpoint, from the root of the website. Fixed path, so it works
+        // whether the page is opened as /PDFs, /PDFs/ or /PDFs/index.html.
+        const REFRESH_API_URL = '/PDFs/api.php';
 
         // Encode each path part so spaces, &, # etc. in names don't break the link.
         document.querySelectorAll('a[data-path]').forEach(function (link) {
@@ -211,7 +209,6 @@
 
         // Refresh: send POST to api.php in the background.
         // Success -> reload the page. Error -> show it in the error box and re-enable the button.
-        const refreshForm   = document.getElementById('refresh-form');
         const refreshButton = document.getElementById('refresh-button');
         const refreshLabel  = refreshButton.textContent;
         const errorBox      = document.getElementById('error-box');
@@ -231,14 +228,13 @@
             errorBox.hidden = true;
         });
 
-        refreshForm.addEventListener('submit', async function (event) {
-            event.preventDefault();
+        refreshButton.addEventListener('click', async function () {
             errorBox.hidden = true;
             setBusy(true);
 
             let response;
             try {
-                response = await fetch(refreshForm.action, { method: 'POST', cache: 'no-store' });
+                response = await fetch(REFRESH_API_URL, { method: 'POST', cache: 'no-store' });
             } catch (err) {
                 showError('Could not reach api.php. Check your connection and try again.');
                 setBusy(false);
@@ -253,7 +249,15 @@
             }
 
             if (response.ok && data && data.status === 'ok') {
-                window.location.reload();
+                // Go to the freshly built index.html (in the same folder as api.php).
+                // Already on it (as index.html or as the folder "/")? Just reload.
+                const indexUrl  = new URL('index.html', response.url);
+                const folderUrl = new URL('./', response.url);
+                if (location.pathname === indexUrl.pathname || location.pathname === folderUrl.pathname) {
+                    location.reload();
+                } else {
+                    location.href = indexUrl.href;
+                }
                 return;
             }
 
