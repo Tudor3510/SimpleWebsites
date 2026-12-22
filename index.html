@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Tools</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: sans-serif;
+      text-align: center;
+    }
+
+    h1 {
+      margin: 60px 20px 40px;
+    }
+
+    .box {
+      width: min(90vw, 600px);
+      margin: 0 auto;
+    }
+
+    button {
+      padding: 10px 20px;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    /* Buttons, one under another */
+    .buttons {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    /* Category */
+    details {
+      margin-top: 40px;
+    }
+
+    summary {
+      margin-bottom: 20px;
+      font-size: 1.3rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    /* Subcategory: a details inside a details */
+    details details {
+      margin-top: 30px;
+    }
+
+    details details summary {
+      font-size: 1.1rem;
+    }
+
+    footer {
+      margin: 80px 0 40px;
+    }
+
+    footer button {
+      padding: 4px 10px;
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <h1>My Tools</h1>
+
+  <main class="box">
+
+    <!-- Tools without a category -->
+    <div class="buttons">
+      <button type="button" onclick="location.href='file-tree-listing/'">File Tree Listing</button>
+      <button type="button" onclick="location.href='redirect-following-proxy/'">Redirect Following Proxy</button>
+      <button type="button" onclick="location.href='links/'">Links</button>
+    </div>
+
+    <!-- TEMPLATE: to add a category, copy the details block below,
+         paste it under this comment, and change the names and links.
+         Leave out the inner details if you don't need a subcategory.
+
+    <details>
+      <summary>Category name</summary>
+      <div class="buttons">
+        <button type="button" onclick="location.href='some-tool/'">Some Tool</button>
+      </div>
+
+      <details>
+        <summary>Subcategory name</summary>
+        <div class="buttons">
+          <button type="button" onclick="location.href='another-tool/'">Another Tool</button>
+        </div>
+      </details>
+    </details>
+
+    -->
+
+  </main>
+
+  <footer>
+    <button type="button" onclick="location.href='notices.html'">Notices</button>
+  </footer>
+</body>
+</html>
