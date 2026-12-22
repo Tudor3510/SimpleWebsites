@@ -3,13 +3,15 @@ declare(strict_types=1);
 
 /*
  * api.php
- * Scans the folder this script is in, builds a tree of folders that contain
- * files of the allowed types, fills template.html and writes index.html.
+ * Scans the PDFs/ folder next to this script (its contents are the top level
+ * of the tree), builds a tree of folders that contain files of the allowed
+ * types, fills template.html and writes index.html.
  * Called with POST by the Refresh button (via fetch in template.html).
  * Always answers with JSON:
  *   200 {"status":"ok","updated":"..."}           refresh done
  *   405 / 409 / 500 {"status":"error","error":"..."}  something went wrong
- * Each PDF gets a data-path attribute (path relative to this folder);
+ * Each PDF gets a data-path attribute (path relative to this script's folder,
+ * so it starts with PDFs/);
  * the script in template.html turns it into the viewer link.
  * Every request and every error is appended to logs.txt in getLogDirectory().
  */
@@ -21,13 +23,13 @@ declare(strict_types=1);
 // File types to show (lowercase, without the dot).
 const ALLOWED_EXTENSIONS = ['pdf'];
 
-// Skipped only in the top folder (the site's own files).
-const SKIP_IN_ROOT = ['api.php', 'template.html', 'api.lock', 'index.html', 'index.html.temp'];
-
 // Skipped at every level.
 const SKIP_EVERYWHERE = ['.git', '.gitignore'];
 
-const ROOT_DIR      = __DIR__;
+// Folder to scan, next to this script. Its contents are shown as the top level.
+const SCAN_DIR_NAME = 'PDFs';
+const SCAN_DIR      = __DIR__ . '/' . SCAN_DIR_NAME;
+
 const TEMPLATE_FILE = __DIR__ . '/template.html';
 const OUTPUT_FILE   = __DIR__ . '/index.html';
 const TEMP_FILE     = __DIR__ . '/index.html.temp';
@@ -57,7 +59,11 @@ if (!flock($lock, LOCK_EX | LOCK_NB)) {
 }
 
 try {
-    $tree = trim(buildTree(ROOT_DIR, '', 3));
+    if (!is_dir(SCAN_DIR)) {
+        throw new RuntimeException('Folder not found: ' . SCAN_DIR_NAME . '/');
+    }
+
+    $tree = trim(buildTree(SCAN_DIR, '', 3));
     if ($tree === '') {
         $tree = '<p class="empty">No matching files found.</p>';
     }
@@ -100,7 +106,7 @@ respond(200, ['status' => 'ok', 'updated' => $updated]);
 /**
  * Returns the HTML for one folder's contents, or '' if it has no matching
  * files anywhere inside it (so empty folders are left out).
- * $relPath is the folder's path relative to ROOT_DIR ('' for the top folder).
+ * $relPath is the folder's path relative to SCAN_DIR ('' for the top folder).
  */
 function buildTree(string $dir, string $relPath, int $depth): string
 {
@@ -119,9 +125,6 @@ function buildTree(string $dir, string $relPath, int $depth): string
             continue;
         }
         if (in_array($name, SKIP_EVERYWHERE, true)) {
-            continue;
-        }
-        if ($isRoot && in_array($name, SKIP_IN_ROOT, true)) {
             continue;
         }
 
@@ -159,7 +162,8 @@ function buildTree(string $dir, string $relPath, int $depth): string
         $html .= $pad . "<ul class=\"files\">\n";
         foreach ($files as $name) {
             $fileRel = $isRoot ? $name : $relPath . '/' . $name;
-            $html .= $pad . '    <li><a data-path="' . e($fileRel) . '" target="_blank" rel="noopener">'
+            $linkPath = SCAN_DIR_NAME . '/' . $fileRel;   // path from this script's folder
+            $html .= $pad . '    <li><a data-path="' . e($linkPath) . '" target="_blank" rel="noopener">'
                    . e($name) . "</a></li>\n";
         }
         $html .= $pad . "</ul>\n";

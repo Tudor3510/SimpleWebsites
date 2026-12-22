@@ -193,13 +193,13 @@
     </div>
     <script>
         // PDF links: PDF_JS_URL + PDF_JS_ARGUMENTS + FILE_TREE_LISTING_LOCATION/<path of the PDF>
-        const PDF_JS_URL                 = '../web/viewer.html';
+        const PDF_JS_URL                 = '/pdfjs/web/viewer.html';
         const PDF_JS_ARGUMENTS           = '?file=';
-        const FILE_TREE_LISTING_LOCATION = '../PDFs';
+        const FILE_TREE_LISTING_LOCATION = '/file-tree-listing';
 
         // Refresh endpoint, from the root of the website. Fixed path, so it works
-        // whether the page is opened as /PDFs, /PDFs/ or /PDFs/index.html.
-        const REFRESH_API_URL = '/PDFs/api.php';
+        // whether the page is opened as /file-tree-listing, /file-tree-listing/ or /file-tree-listing/index.html.
+        const REFRESH_API_URL = '/file-tree-listing/api.php';
 
         // Encode each path part so spaces, &, # etc. in names don't break the link.
         document.querySelectorAll('a[data-path]').forEach(function (link) {
