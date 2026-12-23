@@ -3,15 +3,15 @@ declare(strict_types=1);
 
 /*
  * api.php
- * Scans the PDFs/ folder next to this script (its contents are the top level
- * of the tree), builds a tree of folders that contain files of the allowed
- * types, fills template.html and writes index.html.
+ * Scans the ../PDFs/ folder, one level above this script (its contents are
+ * the top level of the tree), builds a tree of folders that contain files of
+ * the allowed types, fills template.html and writes index.html.
  * Called with POST by the Refresh button (via fetch in template.html).
  * Always answers with JSON:
  *   200 {"status":"ok","updated":"..."}           refresh done
  *   405 / 409 / 500 {"status":"error","error":"..."}  something went wrong
- * Each PDF gets a data-path attribute (path relative to this script's folder,
- * so it starts with PDFs/);
+ * Each PDF gets a data-path attribute: LINK_PATH_PREFIX + its path inside
+ * the scanned folder (by default ../PDFs/..., a path from this script's folder);
  * the script in template.html turns it into the viewer link.
  * Every request and every error is appended to logs.txt in getLogDirectory().
  */
@@ -26,9 +26,13 @@ const ALLOWED_EXTENSIONS = ['pdf'];
 // Skipped at every level.
 const SKIP_EVERYWHERE = ['.git', '.gitignore'];
 
-// Folder to scan, next to this script. Its contents are shown as the top level.
-const SCAN_DIR_NAME = 'PDFs';
-const SCAN_DIR      = __DIR__ . '/' . SCAN_DIR_NAME;
+// Folder to scan, relative to this script's folder. Its contents are shown as the top level.
+const SCAN_DIR_PATH = '../PDFs';
+const SCAN_DIR      = __DIR__ . '/' . SCAN_DIR_PATH;
+
+// Put in front of each file's path in data-path (the links), e.g. '/PDFs'
+// gives /PDFs/folder/file.pdf. Use '' to add nothing.
+const LINK_PATH_PREFIX = '/PDFs';
 
 const TEMPLATE_FILE = __DIR__ . '/template.html';
 const OUTPUT_FILE   = __DIR__ . '/index.html';
@@ -60,7 +64,7 @@ if (!flock($lock, LOCK_EX | LOCK_NB)) {
 
 try {
     if (!is_dir(SCAN_DIR)) {
-        throw new RuntimeException('Folder not found: ' . SCAN_DIR_NAME . '/');
+        throw new RuntimeException('Folder not found: ' . SCAN_DIR_PATH . '/');
     }
 
     $tree = trim(buildTree(SCAN_DIR, '', 3));
@@ -162,7 +166,7 @@ function buildTree(string $dir, string $relPath, int $depth): string
         $html .= $pad . "<ul class=\"files\">\n";
         foreach ($files as $name) {
             $fileRel = $isRoot ? $name : $relPath . '/' . $name;
-            $linkPath = SCAN_DIR_NAME . '/' . $fileRel;   // path from this script's folder
+            $linkPath = LINK_PATH_PREFIX === '' ? $fileRel : rtrim(LINK_PATH_PREFIX, '/') . '/' . $fileRel;
             $html .= $pad . '    <li><a data-path="' . e($linkPath) . '" target="_blank" rel="noopener">'
                    . e($name) . "</a></li>\n";
         }
