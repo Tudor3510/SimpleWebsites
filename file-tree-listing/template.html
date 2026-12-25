@@ -165,6 +165,31 @@
             content: "📄 ";
         }
 
+        .page-footer {
+            margin-top: 30px;
+            padding-top: 15px;
+            border-top: 1px solid #eee;
+            text-align: center;
+        }
+
+        /* Same look as the Refresh button */
+        .notices-link {
+            display: inline-block;
+            padding: 6px 12px;
+            font-size: 0.85em;
+            color: #555;
+            text-decoration: none;
+            background: #fff;
+            border: 1px solid #bbb;
+            border-radius: 5px;
+        }
+
+        .notices-link:hover {
+            color: #222;
+            border-color: #888;
+            background: #f3f3f3;
+        }
+
         .empty {
             text-align: center;
             color: #777;
@@ -190,6 +215,10 @@
         <div class="tree">
             {{TREE}}
         </div>
+
+        <footer class="page-footer">
+            <a href="/notices.html" class="notices-link">Notices</a>
+        </footer>
     </div>
     <script>
         // PDF links: PDF_JS_URL + PDF_JS_ARGUMENTS + PDFS_PATH_PREFIX/<path of the PDF>
