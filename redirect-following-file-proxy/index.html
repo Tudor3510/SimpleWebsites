@@ -9,8 +9,8 @@
       margin: 0;
       min-height: 100vh;
       display: flex;
-      align-items: flex-start;
-      justify-content: center;
+      flex-direction: column;
+      align-items: center;
       font-family: sans-serif;
     }
 
@@ -34,38 +34,24 @@
       cursor: pointer;
     }
 
-    .top-buttons {
-      display: flex;
-      justify-content: center;
-      gap: 60px;
-      margin-bottom: 80px;
-    }
-
-    hr {
-      position: relative;
-      left: 50%;
-      width: 100vw;
-      box-sizing: border-box;
-      transform: translateX(-50%);
-      margin: 0 auto 80px;
-      border: 0;
-      border-top: 3px solid #555;
-    }
-
     .button-hidden {
       visibility: hidden;
       pointer-events: none;
+    }
+
+    footer {
+      margin: 80px 0 40px;
+    }
+
+    footer button {
+      padding: 4px 10px;
+      font-size: 0.85rem;
     }
   </style>
 </head>
 <body>
   <main class="box">
     <form id="resolver-form" action="#" method="get">
-      <div class="top-buttons">
-        <button type="button" id="pdfs-button">PDFs</button>
-        <button type="button" id="links-button">Links</button>
-      </div>
-      <hr>
       <label>
         <input type="checkbox" id="show-button" checked>
         Enable Open PDF button
@@ -83,16 +69,18 @@
     </form>
   </main>
 
+  <footer>
+    <button type="button" onclick="location.href='/notices.html'">Notices</button>
+  </footer>
+
   <script>
     const showButtonCheckbox = document.getElementById('show-button');
     const urlInput = document.getElementById('url-input');
     const openButton = document.getElementById('open-button');
-    const pdfsButton = document.getElementById('pdfs-button');
-    const linksButton = document.getElementById('links-button');
     const form = document.getElementById('resolver-form');
 
-    const PDFJS_VIEWER_BASE = '/web/viewer.html?file=';
-    const API_URL_PREFIX = '/api.php?url=';
+    const PDFJS_VIEWER_BASE = '/pdfjs/web/viewer.html?file=';
+    const API_URL_PREFIX = '/redirect-following-file-proxy/api.php?url=';
     const OPEN_BUTTON_ENABLED_STORAGE_KEY = 'PdfUiRedirectPage.openPdfButtonEnabled.v1';
 
     function loadOpenButtonPreference() {
@@ -140,14 +128,6 @@
     function syncButtonVisibility() {
       openButton.classList.toggle('button-hidden', !showButtonCheckbox.checked);
     }
-
-    pdfsButton.addEventListener('click', function () {
-      window.location.href = '/PDFs';
-    });
-
-    linksButton.addEventListener('click', function () {
-      window.location.href = '/links/links.txt';
-    });
 
     openButton.addEventListener('click', function () {
       form.requestSubmit();
